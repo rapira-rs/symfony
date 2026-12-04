@@ -39,7 +39,7 @@ jobs:
         symfony-version:
           - '6.4'
           - '7.4'
-          - '8.0'
+          - '8'
         dependencies:
           - highest
           - lowest
