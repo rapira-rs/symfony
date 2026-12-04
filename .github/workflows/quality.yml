@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -42,6 +42,11 @@ jobs:
 
       - name: 📥 Install dependencies with composer
         uses: ramsey/composer-install@v4
+
+      - name: 🧰 Install QA tools
+        run: |
+          composer bin code-style install --no-interaction --no-progress
+          composer bin psalm install --no-interaction --no-progress
 
       - name: 🎨 Check code style
         run: composer cs:diff
@@ -75,6 +80,9 @@ jobs:
 
       - name: 📥 Install dependencies with composer
         uses: ramsey/composer-install@v4
+
+      - name: 🧰 Install the dependency analyser
+        run: composer bin dependency-analyser install --no-interaction --no-progress
 
       - name: 🧩 Check dependencies
         run: composer dependency-analyser
