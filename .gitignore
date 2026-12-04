@@ -5,4 +5,3 @@
 /composer.lock
 /.env
 *.log
-/coverage.xml
