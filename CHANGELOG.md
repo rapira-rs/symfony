@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.3](https://github.com/rapira-rs/symfony/compare/0.1.2...0.1.3) (2026-12-04)
+
+
+### Documentation
+
+* add the Codecov badge to the README ([f5963e2](https://github.com/rapira-rs/symfony/commit/f5963e209f0e23b3ae9942117ebc7a52d87b669c))
+* add the Rapira logo, badges and QA tool commands to the README ([ed848bd](https://github.com/rapira-rs/symfony/commit/ed848bd66bd35b7321b27cc07dd5f49a6bd76235))
+
+
+### Dependencies
+
+* require rapira/contract ^0.10 and rapira/testing ^0.1.9 ([#11](https://github.com/rapira-rs/symfony/issues/11)) ([32fe592](https://github.com/rapira-rs/symfony/commit/32fe5926ebf33c5bee45486ebf4c0bcd44b63124))
+
 ## [0.1.2](https://github.com/rapira-rs/symfony/compare/0.1.1...0.1.2) (2026-10-28)
 
 
