@@ -29,7 +29,7 @@
     ],
     "require": {
         "php": ">=8.4",
-        "rapira/contract": "^0.9.1 || ^0.10",
+        "rapira/contract": "^0.10",
         "symfony/event-dispatcher-contracts": "^2.5 || ^3.0",
         "symfony/http-foundation": "^6.4 || ^7.4 || ^8.0",
         "symfony/http-kernel": "^6.4 || ^7.4 || ^8.0",
@@ -41,7 +41,7 @@
         "ext-curl": "*",
         "fidry/cpu-core-counter": "^1.2",
         "llm/skills": "^1.14",
-        "rapira/testing": "^0.1.7",
+        "rapira/testing": "^0.1.9",
         "roxblnfk/unpoly": "^1.8",
         "symfony/config": "^6.4 || ^7.4 || ^8.0",
         "symfony/dependency-injection": "^6.4 || ^7.4 || ^8.0",
