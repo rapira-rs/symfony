@@ -14,6 +14,7 @@
 
 [![Psalm Level](https://shepherd.dev/github/rapira-rs/symfony/level.svg)](https://shepherd.dev/github/rapira-rs/symfony)
 [![Type Coverage](https://shepherd.dev/github/rapira-rs/symfony/coverage.svg)](https://shepherd.dev/github/rapira-rs/symfony)
+[![Codecov](https://codecov.io/gh/rapira-rs/symfony/branch/1.x/graph/badge.svg)](https://app.codecov.io/gh/rapira-rs/symfony/tree/1.x)
 
 </div>
 
