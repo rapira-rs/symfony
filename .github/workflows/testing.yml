@@ -87,3 +87,40 @@ jobs:
         run: composer test
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  coverage:
+    name: Coverage
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    env:
+      COMPOSER_ROOT_VERSION: '0.1.x-dev'
+    concurrency:
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+      group: coverage-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    steps:
+      - name: 📦 Check out the codebase
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 🛠️ Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, mbstring
+          ini-values: error_reporting=E_ALL
+          coverage: pcov
+
+      - name: 📥 Install dependencies with composer
+        uses: ramsey/composer-install@v4
+
+      # The acceptance suites run the code inside a Rapira server process, out of the coverage driver's reach.
+      - name: 🧪 Run feature tests with coverage
+        run: vendor/bin/testo --suite=Feature --coverage --coverage-clover=runtime/clover.xml
+
+      - name: 📤 Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: runtime/clover.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
