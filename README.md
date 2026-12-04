@@ -1,4 +1,23 @@
-# rapira/symfony
+<p align="center">
+    <a href="https://rapira.rs"><picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rapira-rs/.github/main/resources/logo-bg-dark.svg">
+        <img alt="Rapira" src="https://raw.githubusercontent.com/rapira-rs/.github/main/resources/logo-bg-light.svg" style="width: 4in; display: block">
+    </picture></a>
+</p>
+
+<p align="center">Symfony Runtime for the Rapira application server</p>
+
+<div align="center">
+
+[![Documentation](https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=gitbook&logoColor=white)](https://rapira.rs/docs/frameworks/symfony/)
+[![Sponsor](https://img.shields.io/static/v1?style=for-the-badge&label=&message=Sponsor&logo=githubsponsors&logoColor=white&color=%23EA4AAA)](https://rapira.rs/sponsor/)
+
+[![Psalm Level](https://shepherd.dev/github/rapira-rs/symfony/level.svg)](https://shepherd.dev/github/rapira-rs/symfony)
+[![Type Coverage](https://shepherd.dev/github/rapira-rs/symfony/coverage.svg)](https://shepherd.dev/github/rapira-rs/symfony)
+
+</div>
+
+<br />
 
 Symfony Runtime for [Rapira](https://rapira.rs/), with HTTP and unary gRPC support. The same `public/index.php` serves a Symfony HTTP kernel in every Rapira mode: Classic boots it per request, Worker and Dispatcher keep one kernel alive and serve requests one after another.
 
@@ -7,6 +26,11 @@ Symfony Runtime for [Rapira](https://rapira.rs/), with HTTP and unary gRPC suppo
 ```shell
 composer require rapira/symfony
 ```
+
+[![PHP](https://img.shields.io/packagist/php-v/rapira/symfony.svg?style=flat-square&logo=php)](https://packagist.org/packages/rapira/symfony)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/rapira/symfony.svg?style=flat-square&logo=packagist)](https://packagist.org/packages/rapira/symfony)
+[![License](https://img.shields.io/packagist/l/rapira/symfony.svg?style=flat-square)](LICENSE.md)
+[![Total Downloads](https://img.shields.io/packagist/dt/rapira/symfony.svg?style=flat-square)](https://packagist.org/packages/rapira/symfony/stats)
 
 Requires PHP 8.4 or newer, the Symfony components `http-foundation`, `http-kernel` and `runtime` in versions `^6.4 || ^7.4 || ^8.0`, and Rapira 0.9.1 or newer: the x86_64 Linux builds of 0.9.0 crash a Dispatcher worker that checks whether its exchange is cancelled. Composer installs the PHP contract but cannot check the version of the Rapira binary.
 
@@ -121,6 +145,15 @@ composer test:acceptance
 ```
 
 The acceptance suite downloads Rapira and its bundled PHP into `runtime/bin` when missing. The `rapira/testing` Testo integration starts a fixture app in Classic, Worker and Dispatcher modes and stops each server after its test case. The first run needs network access to download the binary; acceptance tests need permission to bind local ports.
+
+Code style, static analysis and the dependency check run from isolated tools under `vendor-bin/`:
+
+```sh
+composer bin all install
+composer cs:fix
+composer psalm
+composer dependency-analyser
+```
 
 
 ## Unary gRPC
