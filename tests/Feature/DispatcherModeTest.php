@@ -338,6 +338,115 @@ final class DispatcherModeTest
         Assert::same($host->logs[0]['context']['exception'], $failure);
     }
 
+    public function requestConversionFailureOnAClosedExchangeIsLoggedAndTheLoopGoesOn(): void
+    {
+        $missing = \sys_get_temp_dir() . '/rapira-missing-' . \bin2hex(\random_bytes(8));
+        $gone = FakeExchange::for('/upload', 'POST', body: new Multipart([], [
+            new UploadedFile('file', 'named.txt', 'text/plain', [], $missing, 10),
+        ]));
+        $gone->discardOnWrite();
+        $kernel = new TestKernel();
+
+        $host = $this->serve($kernel, new FakeHttpDispatcher($gone, FakeExchange::for('/next')));
+
+        Assert::null($gone->status);
+        Assert::same($kernel->events, ['handle:/next', 'terminate:/next']);
+        Assert::count($host->logs, 1);
+    }
+
+    public function failureResponseFailingAfterItsHeadIsOutIsNotAnsweredTwice(): void
+    {
+        $failing = new ScriptedExchange(FakeExchange::for('/fail'));
+        $failure = new \RuntimeException('kernel failed');
+        $kernel = new TestKernel(static fn() => throw $failure);
+
+        $host = $this->serve(
+            $kernel,
+            new FakeHttpDispatcher($failing),
+            result: 1,
+            failurePage: static fn(): Response => new StreamedResponse(static function (): never {
+                echo 'partial';
+                \ob_flush();
+
+                throw new \LogicException('page failed');
+            }, 503),
+        );
+
+        Assert::same($failing->heads, [503]);
+        Assert::same($failing->exchange->getBody(), 'partial');
+        Assert::false($failing->isFinalized());
+        Assert::count($host->logs, 1);
+        Assert::same($host->logs[0]['context']['exception'], $failure);
+    }
+
+    public function applicationRemovingTheDispatcherOutputBufferEndsTheLoop(): void
+    {
+        $dispatcher = new FakeHttpDispatcher(FakeExchange::for('/'), FakeExchange::for('/must-not-run'));
+        $kernel = new TestKernel(static function (): Response {
+            \ob_end_clean();
+
+            return new Response('body');
+        });
+        $level = \ob_get_level();
+
+        $host = $this->serve($kernel, $dispatcher, result: 1);
+
+        Assert::same(\ob_get_level(), $level);
+        Assert::same($dispatcher->receives, 1);
+        Assert::same($kernel->events, ['handle:/']);
+        Assert::count($host->logs, 1);
+        Assert::same(
+            $host->logs[0]['context']['exception']->getMessage(),
+            'The application removed the Dispatcher output buffer.',
+        );
+    }
+
+    public function responseRemovingTheDispatcherOutputBufferEndsTheLoopOverAFailedWrite(): void
+    {
+        $exchange = new ScriptedExchange(FakeExchange::for('/'));
+        $exchange->bodyFailure = new \RuntimeException('write failed');
+        $dispatcher = new FakeHttpDispatcher($exchange, FakeExchange::for('/must-not-run'));
+        $kernel = new TestKernel(static fn(): Response => new StreamedResponse(static function (): void {
+            echo 'partial';
+            \ob_flush();
+            \ob_end_clean();
+        }));
+        $level = \ob_get_level();
+
+        $host = $this->serve($kernel, $dispatcher, result: 1);
+
+        Assert::same(\ob_get_level(), $level);
+        Assert::same($dispatcher->receives, 1);
+        Assert::same($kernel->events, ['handle:/']);
+        Assert::count($host->logs, 1);
+        Assert::same(
+            $host->logs[0]['context']['exception']->getMessage(),
+            'The response removed the Dispatcher output buffer.',
+        );
+    }
+
+    public function responseRemovingAnOutputBufferItDoesNotOwnEndsTheLoop(): void
+    {
+        $dispatcher = new FakeHttpDispatcher(FakeExchange::for('/'), FakeExchange::for('/must-not-run'));
+        $kernel = new TestKernel(static fn(): Response => new StreamedResponse(static function (): void {
+            \ob_end_clean();
+            \ob_end_clean();
+        }));
+        $level = \ob_get_level();
+
+        \ob_start();
+        try {
+            $host = $this->serve($kernel, $dispatcher, result: 1);
+        } finally {
+            \ob_get_level() > $level and \ob_end_clean();
+        }
+
+        Assert::same(\ob_get_level(), $level);
+        Assert::same($dispatcher->receives, 1);
+        Assert::count($host->logs, 1);
+        Assert::string($host->logs[0]['context']['exception']->getMessage())->contains('output buffer');
+    }
+
     /**
      * @param FakeExchange $answer What $failing records the answer in.
      */

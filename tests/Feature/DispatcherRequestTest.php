@@ -323,7 +323,7 @@ final class DispatcherRequestTest
         $kernel = new TestKernel();
         $sources = [];
         $files = [];
-        foreach (['u[v', '[m]', 'a[b]c', 'a[[b]]', 'kept[x]'] as $name) {
+        foreach (['u[v', '[m]', 'a]', 'a[b]c', 'a[[b]]', 'kept[x]'] as $name) {
             $sources[] = $source = self::file($name);
             $files[] = new RapiraUploadedFile($name, 'f.txt', 'text/plain', [], $source, \strlen($name));
         }
@@ -526,6 +526,13 @@ final class DispatcherRequestTest
         $request = $this->serveOne(FakeExchange::for('/', headers: ['cookie' => ['sid=a%3Ab%3D; plain=a%20b']]));
 
         Assert::same($request->cookies->all(), ['sid' => 'a:b=', 'plain' => 'a b']);
+    }
+
+    public function cookieNamedWithoutAVariableNameIsDropped(): void
+    {
+        $request = $this->serveOne(FakeExchange::for('/', headers: ['cookie' => ['[x]=1; a=2']]));
+
+        Assert::same($request->cookies->all(), ['a' => '2']);
     }
 
     public function firstOfDuplicateCookieNamesWins(): void
