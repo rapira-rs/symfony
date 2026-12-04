@@ -25,9 +25,13 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: 🎉 Create release
         uses: googleapis/release-please-action@v5
+        id: release
         with:
           # Events produced with GITHUB_TOKEN do not trigger other workflows, so
           # CI won't run on the release PR itself. Swap for a PAT / GitHub App
@@ -36,5 +40,16 @@ jobs:
           config-file: .github/release-please/config.json
           manifest-file: .github/release-please/version.json
           target-branch: 1.x
+
+  # A release created with GITHUB_TOKEN fires no `release` event, so the notification is called from here.
+  notify-discord:
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-notify.yml
+    with:
+      tag: ${{ needs.release.outputs.tag_name }}
+    secrets: inherit
 
 ...

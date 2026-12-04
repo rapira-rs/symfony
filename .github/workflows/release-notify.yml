@@ -1,0 +1,51 @@
+---
+
+on:  # yamllint disable-line rule:truthy
+  release:
+    types:
+      - published
+  # A release created by release-please with GITHUB_TOKEN fires no `release` event,
+  # so create-release.yml calls this workflow directly.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to announce
+        type: string
+        required: true
+
+name: ✉️ Notify Discord about release
+
+permissions:
+  contents: read
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: ✉️ Notify Discord about release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          WEBHOOK_URL: ${{ secrets.DISCORD_RELEASE_WEBHOOK_URL }}
+          AVATAR_URL: https://avatars.githubusercontent.com/u/293146261
+        run: |
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json name,tagName,body,url \
+            | jq --arg avatar "$AVATAR_URL" '{
+                username: "Rapira release",
+                avatar_url: $avatar,
+                embeds: [{
+                  title: ("rapira/symfony " + (if .name == "" then .tagName else .name end)),
+                  url: .url,
+                  description: (.body | .[0:4000]),
+                  color: 922139,
+                  footer: {text: "En garde!", icon_url: $avatar},
+                  timestamp: (now | todate)
+                }]
+              }' \
+            | curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK_URL"
