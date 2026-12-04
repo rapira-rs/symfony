@@ -11,6 +11,7 @@ use Rapira\Sdk\Testing\Double\WorkerRequest;
 use Rapira\Symfony\Tests\Support\BootRecordingKernel;
 use Rapira\Symfony\Tests\Support\FakeRuntimeLifecycle;
 use Rapira\Symfony\Tests\Support\TestKernel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -165,6 +166,30 @@ final class WorkerModeTest
 
         Assert::same($runtime->outputs, ['onetwo']);
         Assert::same(\ob_get_level(), $level);
+    }
+
+    public function fileResponsePreparedForATrustedSendfileHeaderIsSentAsBytes(): void
+    {
+        $path = \tempnam(\sys_get_temp_dir(), 'rapira-binary-');
+        \file_put_contents($path, '0123456789');
+        $runtime = new FakeRuntime(Mode::Worker, captureOutput: true, requests: [
+            WorkerRequest::create('GET', '/file', ['HTTP_X_SENDFILE_TYPE' => 'X-Sendfile']),
+        ]);
+        $trust = new \ReflectionProperty(BinaryFileResponse::class, 'trustXSendfileTypeHeader');
+        $previous = $trust->getValue();
+        BinaryFileResponse::trustXSendfileTypeHeader();
+        $response = new BinaryFileResponse($path, headers: ['Content-Type' => 'text/plain']);
+        $kernel = new TestKernel(static fn(Request $request): Response => $response->prepare($request));
+
+        try {
+            Assert::same($this->run($runtime, $kernel), 0);
+        } finally {
+            $trust->setValue(null, $previous);
+            @\unlink($path);
+        }
+
+        Assert::same($runtime->outputs, ['0123456789']);
+        Assert::false($response->headers->has('X-Sendfile'));
     }
 
     public function requestServedByTheLastHandleRequestCallIsTerminated(): void

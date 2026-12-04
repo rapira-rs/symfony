@@ -10,7 +10,7 @@ use Rapira\Sdk\Testing\Double\Http\FakeExchange;
 
 /**
  * A {@see FakeExchange} that also rejects header values the host cannot put on the wire, records every
- * head written, interim ones included, and can fail its body writes.
+ * head written, interim ones included, and can fail its body writes and file hand-offs.
  */
 final class ScriptedExchange implements Exchange
 {
@@ -19,6 +19,9 @@ final class ScriptedExchange implements Exchange
 
     /** Thrown by every {@see writeBody()} once set. */
     public ?\Throwable $bodyFailure = null;
+
+    /** Thrown by every {@see sendFile()} once set. */
+    public ?\Throwable $fileFailure = null;
 
     public function __construct(
         public readonly FakeExchange $exchange,
@@ -56,6 +59,8 @@ final class ScriptedExchange implements Exchange
     #[\Override]
     public function sendFile(string $path, int $offset = 0, ?int $length = null, bool $eos = true): void
     {
+        $this->fileFailure === null or throw $this->fileFailure;
+
         $this->exchange->sendFile($path, $offset, $length, $eos);
     }
 

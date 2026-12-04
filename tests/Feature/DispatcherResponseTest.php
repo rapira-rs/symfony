@@ -394,6 +394,28 @@ final class DispatcherResponseTest
         Assert::true($exchange->isFinalized());
     }
 
+    public function fileClosedByTheHostWhileHandedOverStillTerminatesAndTheLoopGoesOn(): void
+    {
+        $path = self::file('0123456789');
+        $gone = new ScriptedExchange(FakeExchange::for('/gone'));
+        $gone->fileFailure = new WorkDiscardedException('Client left.');
+        $next = FakeExchange::for('/next');
+        $kernel = new TestKernel(static fn(Request $request): Response => $request->getPathInfo() === '/gone'
+            ? new BinaryFileResponse($path, headers: ['Content-Type' => 'text/plain'])
+            : new Response('healthy'));
+
+        try {
+            Assert::same($this->serveWith($kernel, $gone, $next), 0);
+        } finally {
+            @\unlink($path);
+        }
+
+        Assert::same($gone->heads, [200]);
+        Assert::same($gone->exchange->getBody(), '');
+        Assert::same($kernel->events, ['handle:/gone', 'terminate:/gone', 'handle:/next', 'terminate:/next']);
+        Assert::same($next->getBody(), 'healthy');
+    }
+
     public function preparedSendfileResponsesUseRapiraOrPhpWithoutChangingTheRequest(): void
     {
         $path = self::file('0123456789');

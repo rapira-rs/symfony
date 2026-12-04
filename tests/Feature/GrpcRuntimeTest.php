@@ -22,6 +22,7 @@ use Rapira\Symfony\Tests\Support\TestKernel;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
@@ -237,6 +238,45 @@ final class GrpcRuntimeTest
         Assert::same($kernel->events, ['boot', 'shutdown']);
     }
 
+    public function handlerOfTheWrongTypeFailsBeforeTakingAnyCall(): void
+    {
+        $this->assertMiswiredServiceFailsBeforeTakingAnyCall(
+            UnaryCallHandlerInterface::class,
+            'The gRPC handler service must implement ' . UnaryCallHandlerInterface::class . '.',
+        );
+    }
+
+    public function resetterOfTheWrongTypeFailsBeforeTakingAnyCall(): void
+    {
+        $this->assertMiswiredServiceFailsBeforeTakingAnyCall(
+            'services_resetter',
+            'The services_resetter service must implement ' . ResetInterface::class . '.',
+        );
+    }
+
+    public function eventDispatcherOfTheWrongTypeFailsBeforeTakingAnyCall(): void
+    {
+        $this->assertMiswiredServiceFailsBeforeTakingAnyCall(
+            'event_dispatcher',
+            'The event_dispatcher service must implement ' . EventDispatcherInterface::class . '.',
+        );
+    }
+
+    public function failedErrorResponseDoesNotHideTheApplicationFailure(): void
+    {
+        $call = new RecordingUnaryCall(disconnectOnWrite: true);
+        $dispatcher = new ScriptedGrpcDispatcher($call, new RecordingUnaryCall());
+        $host = (new FakeRuntime(Mode::Dispatcher, $dispatcher))->install();
+        $failure = new \RuntimeException('handler failed');
+        $kernel = self::kernel(static fn(): never => throw $failure);
+
+        Assert::same(self::runtime()->getRunner($kernel)->run(), 1);
+        Assert::null($call->status);
+        Assert::same($dispatcher->receives, 1);
+        Assert::count($host->logs, 1);
+        Assert::same($host->logs[0]['context']['exception'], $failure);
+    }
+
     public function aBareHttpKernelCannotProvideTheGrpcHandler(): never
     {
         (new FakeRuntime(Mode::Dispatcher, new ScriptedGrpcDispatcher()))->install();
@@ -296,5 +336,22 @@ final class GrpcRuntimeTest
         }
 
         return new GrpcKernel($container);
+    }
+
+    /**
+     * @param non-empty-string $id A service the runner reads, wired to an object of no expected type.
+     */
+    private function assertMiswiredServiceFailsBeforeTakingAnyCall(string $id, string $message): void
+    {
+        $dispatcher = new ScriptedGrpcDispatcher(new RecordingUnaryCall());
+        $host = (new FakeRuntime(Mode::Dispatcher, $dispatcher))->install();
+        $kernel = self::kernel(static fn(UnaryCall $call) => $call->respond('OK'));
+        $kernel->getContainer()->set($id, new \stdClass());
+
+        Assert::same(self::runtime()->getRunner($kernel)->run(), 1);
+        Assert::same($dispatcher->receives, 0);
+        Assert::same($kernel->events, ['boot', 'shutdown']);
+        Assert::count($host->logs, 1);
+        Assert::same($host->logs[0]['context']['exception']->getMessage(), $message);
     }
 }
