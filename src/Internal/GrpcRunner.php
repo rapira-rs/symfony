@@ -45,6 +45,7 @@ final readonly class GrpcRunner implements RunnerInterface
                 'Register a public ' . UnaryCallHandlerInterface::class . ' service to serve gRPC calls.',
             );
             $handler = $container->get(UnaryCallHandlerInterface::class);
+            /** @psalm-suppress TypeDoesNotContainType The container types get() by the id, but the service wired to it may be anything. */
             $handler instanceof UnaryCallHandlerInterface or throw new \LogicException(
                 'The gRPC handler service must implement ' . UnaryCallHandlerInterface::class . '.',
             );
